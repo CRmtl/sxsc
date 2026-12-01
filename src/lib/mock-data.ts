@@ -4,12 +4,12 @@
  * ⚠️ 重要声明
  * - 中学：学校名单真实，经纬度取自所在城区的近似坐标（误差约 1–5km，用于演示足够）。
  *   但“每日在校时长 / 上学天数 / 作息”均为**示例值**，不代表任何学校的真实作息。
- * - 大学假期：**全部为示例校历**，不是任何学校的真实校历。
- *   source 字段统一标记为 `mock-demo`，接入真实数据后应替换。
+ * - 大学校历含公开来源记录与历史演示记录，演示记录在备注中注明。
  *
  * 未配置 Supabase 时，前端与 API 都会落到这份数据上，保证项目开箱即可跑通。
  */
 
+import calendarData from '../../data/college-calendars.json'
 import type { CollegeHoliday, Holiday, School, Stage } from './types'
 
 /* ------------------------------------------------------------------ */
@@ -266,7 +266,16 @@ function buildCollegeHolidays(): CollegeHoliday[] {
   return out
 }
 
-export const MOCK_COLLEGE_HOLIDAYS: CollegeHoliday[] = buildCollegeHolidays()
+const publishedCalendars: CollegeHoliday[] = calendarData.calendars.map((record) => ({
+  ...record,
+  id: `calendar-${record.school_code}-${record.academic_year}`,
+  version: 1,
+}))
+const publishedKeys = new Set(publishedCalendars.map((record) => `${record.university_name}/${record.academic_year}`))
+export const MOCK_COLLEGE_HOLIDAYS: CollegeHoliday[] = [
+  ...publishedCalendars,
+  ...buildCollegeHolidays().filter((record) => !publishedKeys.has(`${record.university_name}/${record.academic_year}`)),
+]
 
 /* ------------------------------------------------------------------ */
 /* 节假日（用于大学放假页标注“今天是什么节”）                            */

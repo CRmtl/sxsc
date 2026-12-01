@@ -230,6 +230,9 @@ export function CollegeExplorer({ holidays, festivals, dataMode }: CollegeExplor
           ))}
         </div>
 
+        <Button asChild size="sm" variant="outline" className="shrink-0">
+          <Link href="/universities">全国高校名录</Link>
+        </Button>
         <Button asChild size="sm" className="shrink-0">
           <Link href="/submit?type=college">
             <PlusCircle className="size-4" />
@@ -415,14 +418,11 @@ export function CollegeExplorer({ holidays, festivals, dataMode }: CollegeExplor
 
       <div className="px-3 pb-4 text-[11px] leading-relaxed text-muted-foreground sm:px-4">
         {dataMode === 'mock' ? (
-          <>
-            <strong className="text-foreground">当前为演示校历：</strong>
-            以下日期全部是示例排布，<strong>不是任何学校的真实校历</strong>，
-            规律上让东北/华北寒假更长、华南更短。请以各校教务处公布为准。
-          </>
+          <>本地模式同时展示已收录的公开校历和带有「示例校历」备注的历史记录。</>
         ) : (
           <>校历由匿名访客共同维护，请以各校教务处公布为准。</>
         )}
+        <a className="ml-1 underline" href="/data/universities-2026.csv" download>下载全国高校名录（CSV）</a>
         <span className="ml-1">
           节假日 2025 年依据国务院办公厅安排，2026 年为参考排布，最终以当年通知为准。
         </span>

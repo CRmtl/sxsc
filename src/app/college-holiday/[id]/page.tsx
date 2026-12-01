@@ -236,7 +236,7 @@ export default async function CollegeCalendarPage({
         {dataMode === 'mock' ? (
           <span className="text-amber-700">
             {' '}
-            当前为演示数据，接入 Supabase 后自动切换为真实数据。
+            当前为本地模式，编辑记录仅保存在当前服务进程中。
           </span>
         ) : null}
       </p>

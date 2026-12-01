@@ -466,47 +466,28 @@ interface CollegeHoliday {
 重复导入同一所学校可以直接 upsert，不会堆出重复行。
 数据库层有这个唯一约束，`submitCollegeHoliday` 与导入 SQL 都依赖它。
 
-### 人工抓取流程
+### 全国高校名录与 2026–2027 学年校历
 
-1. 打开目标高校的校历页（通常是教务处/党政办通知页里的附件或正文表格）
-2. 读完页面，提取：大学名称、学年、寒假起止、暑假起止、来源 URL
-3. 把结果写成 JSON（格式见 `data/college-calendars.example.json`）
-4. 生成导入语句：
+在放假地图点击「全国高校名录」，可用学校名称、学校标识码、省份和校历收录状态查询。目录页直接读取仓库数据，支持分页、查看校历来源及下载 CSV。
 
-   ```bash
-   cp data/college-calendars.example.json data/college-calendars.json
-   # 编辑 data/college-calendars.json 填入真实数据
-   npm run calendar:sql
-   ```
+| 数据 | 范围 | 文件 |
+| --- | --- | --- |
+| 高校名录 | 3,196 所，内地 31 个省级行政区。普通高校 2,952 所，成人高校 244 所 | [全国高校 CSV](public/data/universities-2026.csv) |
+| 学生校历 | 60 所有完整的 2027 年寒假区间，27 所也有完整暑假区间。核对日期为 2026 年 12 月 1 日 | [校历 JSON](data/college-calendars.json) · [校历 CSV](data/college-holidays.csv) |
+| 数据库导入 | 与校历 JSON 同批生成，以学校名称和学年去重 | [Supabase SQL](supabase/college-holidays-import.sql) |
 
-   产出 `supabase/college-holidays-import.sql`（**幂等**，可反复执行）
-   与 `data/college-holidays.csv`（供 Supabase 表导入用）。
-5. 把 SQL 内容粘进 Supabase SQL Editor 执行
+名录采用教育部截至 2026 年 6 月 17 日的两份名单，含普通本科 1,412 所、高职（专科）1,540 所。成人高校表没有城市和办学层次字段，CSV 保留空值。港澳台院校不在该名单中。名录按教育部所属省份归类，地图按代表校区所在地展示。例如，西藏民族大学在名录中属西藏自治区，地图点位在陕西咸阳。[教育部全国高等学校名单及附件](https://www.moe.gov.cn/jyb_xxgk/s5743/s5744/A03/202606/t20260618_1441074.html) · [成人高校附件转载页](https://m.bendibao.com/show1006203.html)
 
-`npm run calendar:check` 是这套转换的自检（19 项），覆盖 SQL 单引号转义、
-CSV 引号规则、以及**直接复用应用自己的 `validateCollegeHoliday`** 跑的各类拒绝路径。
-校验规则只有一份，不会出现「前端能过、导入脚本也能过、但两者口径已经分叉」。
+校历 JSON 的学校标识码与名录关联。44 所的链接指向学校发布的校历，3 所指向政务渠道转引，13 所指向媒体转引。每所均保留来源与适用范围。学生假期起止日期含当天。只查到开始日或只见「暑期小学期及暑假」合并安排时，已知信息写入备注，日期字段留空。校区代表点的地图出处见 JSON 中的 `coordinate_sources`。
 
-### ⚠️ 当前抓取的实测状态（重要）
+维护时编辑 `data/college-calendars.json`，再依次执行：
 
-**浏览器插件与目标站点目前都不可用，抓取这一步需要你提供页面文本。**
+```bash
+npm run calendar:check
+npm run calendar:sql
+```
 
-| 项目 | 实测结果 |
-| --- | --- |
-| `dsh-plugin-browsers` / BrowserSkill | 工具未注入，调用返回 **`unknown tool "browser_session"`** |
-| 西华大学校历页 `dzb.xhu.edu.cn/…` | **HTTP 412**（带真实浏览器 UA 也一样） |
-| `www.xhu.edu.cn` 与 `dzb.xhu.edu.cn` 首页 | 同样 **HTTP 412** |
-
-412 的响应体是 `$_ts` / `$_ts.cd` 混淆脚本 + `set-cookie` 挑战串，
-这是**瑞数信息（Riversafe）动态防护**的特征：它要求真实浏览器执行 JS 并维护 cookie，
-纯 HTTP 请求无法通过。所以这不是代码能绕的问题。
-
-**两条可行路径：**
-
-1. **你手动粘贴**（最快）：把校历页正文/表格文本贴给我，我解析成 JSON 并生成 SQL。
-2. **恢复浏览器插件**：确认 `bsk` CLI 已安装并在 PATH 上（
-   [BrowserSkill](https://github.com/Tencent/BrowserSkill) 的安装脚本），
-   插件生效后我就能用真实浏览器打开页面并读取（瑞数那类挑战在真实浏览器里会自动通过）。
+转换脚本复用应用的校历校验，生成数据库宽表对应的 CSV 和 SQL。将 SQL 导入已建表的 Supabase 后，联网地图会使用对应记录。本地模式的地图会直接加载仓库校历。重复执行相同 SQL 会保留版本号和更新时间；若本次缺少数据库里已知的某季假期，会跳过该学校，保留原有日期和来源。
 
 ### 匿名上传/修改入口
 

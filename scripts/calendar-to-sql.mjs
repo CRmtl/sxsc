@@ -89,7 +89,7 @@ function buildSql(rows) {
   const header = `-- 由 scripts/calendar-to-sql.mjs 自动生成，请勿手改。
 -- 共 ${rows.length} 条校历记录。
 -- 依赖 college_holidays 上的唯一约束 (university_name, academic_year)，
--- 因此重复执行本文件是**幂等**的：已存在的学校会被更新而不是插入第二行。
+-- 仅更新变化的记录。如果本次缺少数据库已有的假期，则跳过该行以保留其日期与来源。
 --
 -- 天数速览：
 ${rows
@@ -102,10 +102,10 @@ ${rows
   })
   .join('\n')}
 
-insert into public.college_holidays (
+insert into public.college_holidays as existing (
   university_name, province, city, lat, lng, academic_year,
   winter_start, winter_end, summer_start, summer_end,
-  source_url, note, version, created_at, updated_at
+  source_url, note
 ) values
 ${values}
 on conflict (university_name, academic_year) do update set
@@ -119,8 +119,19 @@ on conflict (university_name, academic_year) do update set
   summer_end   = excluded.summer_end,
   source_url   = excluded.source_url,
   note         = excluded.note,
-  version      = public.college_holidays.version + 1,
-  updated_at   = now();
+  version      = existing.version + 1,
+  updated_at   = now()
+where (excluded.winter_start is not null or existing.winter_start is null)
+  and (excluded.summer_start is not null or existing.summer_start is null)
+  and (
+    existing.province, existing.city, existing.lat, existing.lng,
+    existing.winter_start, existing.winter_end,
+    existing.summer_start, existing.summer_end, existing.source_url, existing.note
+  ) is distinct from (
+    excluded.province, excluded.city, excluded.lat, excluded.lng,
+    excluded.winter_start, excluded.winter_end,
+    excluded.summer_start, excluded.summer_end, excluded.source_url, excluded.note
+  );
 
 -- 核对：
 --   select university_name, academic_year, winter_start, winter_end,

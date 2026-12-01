@@ -37,10 +37,3 @@ yarn-error.log*
 # 环境预置的便携 Node 发行版误落在项目目录里（约 100MB）。
 # 不属于交付物，绝不能提交或部署到 Vercel。
 /nodejs/
-
-# 校历导入：模板（college-calendars.example.json）入库，
-# 你的实际数据与生成产物不入库 —— 避免把示例/草稿日期当成真实校历带进仓库。
-# 需要时跑 npm run calendar:sql 重新生成。
-/data/college-calendars.json
-/data/college-holidays.csv
-/supabase/college-holidays-import.sql
