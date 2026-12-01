@@ -96,7 +96,7 @@ export async function selectAll<T>(
     if (options.order) {
       query = query.order(options.order, { ascending: options.ascending ?? true })
     }
-    const { data, error } = await query
+    const { data, error } = await query.abortSignal(AbortSignal.timeout(6000))
     if (error) throw new Error(`读取 ${table} 失败：${error.message}`)
     const batch = (data ?? []) as T[]
     rows.push(...batch)

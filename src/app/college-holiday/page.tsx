@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 
 import { CollegeExplorer } from '@/components/college-explorer'
 import { FaqSection } from '@/components/faq-section'
-import { getDataMode, getStore } from '@/lib/data-source'
+import { getDataMode } from '@/lib/data-source'
+import { readCollegeMap } from '@/lib/map-data'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,17 +14,12 @@ export const metadata: Metadata = {
 }
 
 export default async function CollegeHolidayPage() {
-  const store = getStore()
-  const [holidays, festivals] = await Promise.all([
-    store.listCollegeHolidays(),
-    store.listHolidays(),
-  ])
+  const data = await readCollegeMap()
 
   return (
     <>
       <CollegeExplorer
-        holidays={holidays}
-        festivals={festivals}
+        {...data}
         dataMode={getDataMode()}
       />
       <FaqSection />

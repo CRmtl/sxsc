@@ -42,6 +42,8 @@ function MapSkeleton() {
 
 interface SchoolExplorerProps {
   schools: School[]
+  schoolsAvailable: boolean
+  calendarsAvailable: boolean
   collegeHolidays: CollegeHoliday[]
   festivals: Holiday[]
   dataMode: 'mock' | 'supabase'
@@ -59,6 +61,8 @@ const NEARBY_RADIUS_KM = 100
 
 export function SchoolExplorer({
   schools,
+  schoolsAvailable,
+  calendarsAvailable,
   collegeHolidays,
   festivals,
   dataMode,
@@ -66,7 +70,7 @@ export function SchoolExplorer({
   const time = useTimeTravel()
 
   const [filter, setFilter] = useState<SchoolFilter>(EMPTY_FILTER)
-  const [layers, setLayers] = useState<VisibleLayers>(DEFAULT_LAYERS)
+  const [layers, setLayers] = useState<VisibleLayers>({ ...DEFAULT_LAYERS, colleges: !schoolsAvailable && collegeHolidays.length > 0 })
   const [showTwilight, setShowTwilight] = useState(true)
   const [tileProviderId, setTileProviderId] = useState(DEFAULT_TILE_PROVIDER_ID)
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(null)
@@ -196,6 +200,14 @@ export function SchoolExplorer({
     <div className="flex flex-col">
       {/* 搜索栏 */}
       <div className="px-3 pt-3 sm:px-4">
+        {(!schoolsAvailable || !calendarsAvailable) && (
+          <p role="status" className="mb-2 rounded-md border bg-muted px-3 py-2 text-sm">
+            {!schoolsAvailable && '中学数据暂时无法读取。'}
+            {!calendarsAvailable && '当前高校图层展示已收录的公开校历。'}
+            {' '}<a href="/college-holiday" className="text-primary underline">查看大学放假地图</a>
+            {' '}<a href="/" className="text-primary underline">重新加载</a>
+          </p>
+        )}
         {todayFestival ? (
           <div className="mb-2">
             <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800">
@@ -203,12 +215,14 @@ export function SchoolExplorer({
             </span>
           </div>
         ) : null}
-        <SearchBar
-          schools={schools}
-          filter={filter}
-          onFilterChange={setFilter}
-          onPick={(s) => flyToSchool(s, 13)}
-        />
+        {schoolsAvailable && (
+          <SearchBar
+            schools={schools}
+            filter={filter}
+            onFilterChange={setFilter}
+            onPick={(s) => flyToSchool(s, 13)}
+          />
+        )}
       </div>
 
       {/* 地图主体：约 70% 屏高 */}
@@ -336,7 +350,7 @@ export function SchoolExplorer({
           <>
             <strong className="text-foreground">当前为演示数据：</strong>
             学校名单真实，但「每日在校时长 / 上学天数 / 作息」均为示例值，
-            大学校历同样是示例，不代表任何学校。接入 Supabase 后自动切换为真实数据。
+            高校校历包含公开来源和带有「示例校历」备注的历史记录。
           </>
         ) : (
           <>数据由匿名访客共同维护，可能存在误差；发现错误请点右下角「+」修正。</>

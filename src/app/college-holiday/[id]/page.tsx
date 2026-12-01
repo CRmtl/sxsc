@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getDataMode, getStore } from '@/lib/data-source'
+import { publishedCalendarById } from '@/lib/published-calendars'
 import { windowsOf } from '@/lib/holidays'
 import { HOLIDAY_WINDOW_LABELS, type HolidayWindowType } from '@/lib/types'
 
@@ -108,6 +109,7 @@ export default async function CollegeCalendarPage({
   const winter = windows.find((w) => w.type === 'winter')
   const summer = windows.find((w) => w.type === 'summer')
   const dataMode = getDataMode()
+  const publishedCopy = dataMode === 'supabase' && publishedCalendarById.has(holiday.id)
 
   return (
     <div className="mx-auto w-full max-w-4xl px-3 py-5 sm:px-4">
@@ -130,7 +132,7 @@ export default async function CollegeCalendarPage({
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{holiday.academic_year} 学年</Badge>
             <Badge variant="outline" className="font-mono">
-              v{holiday.version}
+              {publishedCopy ? '公开校历' : 'v' + holiday.version}
             </Badge>
           </div>
         </div>
@@ -138,7 +140,7 @@ export default async function CollegeCalendarPage({
         <Button asChild>
           <Link href="/submit?type=college">
             <PencilLine className="size-4" />
-            修改这份校历
+            {publishedCopy ? '提交校历更新' : '修改这份校历'}
           </Link>
         </Button>
       </div>
@@ -185,8 +187,8 @@ export default async function CollegeCalendarPage({
           <div className="text-muted-foreground">
             坐标：<span className="font-mono">{holiday.lat.toFixed(6)}, {holiday.lng.toFixed(6)}</span>
           </div>
-          <div className="text-muted-foreground">创建：{fmt(holiday.created_at ?? '')}</div>
-          <div className="text-muted-foreground">最后更新：{fmt(holiday.updated_at ?? '')}</div>
+          {holiday.created_at && <div className="text-muted-foreground">创建：{fmt(holiday.created_at)}</div>}
+          {holiday.updated_at && <div className="text-muted-foreground">最后更新：{fmt(holiday.updated_at)}</div>}
 
           {holiday.note ? (
             <div className="rounded-md border bg-muted/40 p-2.5">
@@ -197,7 +199,7 @@ export default async function CollegeCalendarPage({
         </CardContent>
       </Card>
 
-      <Card>
+      {!publishedCopy && <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">
             版本历史（{revisions.length}）
@@ -228,11 +230,11 @@ export default async function CollegeCalendarPage({
             })}
           />
         </CardContent>
-      </Card>
+      </Card>}
 
       <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
         校历由匿名访客共同维护，可能与学校最新通知不一致。请以各校教务处公布为准。
-        发现错误请点「修改这份校历」更正 —— 修改会保留版本历史，其他人可以随时回滚。
+        {publishedCopy ? '本页显示随网站发布的校历及其来源。' : '校历修改记录可在版本历史中查看。'}
         {dataMode === 'mock' ? (
           <span className="text-amber-700">
             {' '}

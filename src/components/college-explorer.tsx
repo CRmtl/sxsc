@@ -47,12 +47,14 @@ const LeafletMap = dynamic(() => import('@/components/map/leaflet-map'), {
 interface CollegeExplorerProps {
   holidays: CollegeHoliday[]
   festivals: Holiday[]
+  calendarsAvailable: boolean
+  festivalsAvailable: boolean
   dataMode: 'mock' | 'supabase'
 }
 
 const NEARBY_RADIUS_KM = 150
 
-export function CollegeExplorer({ holidays, festivals, dataMode }: CollegeExplorerProps) {
+export function CollegeExplorer({ holidays, festivals, dataMode, calendarsAvailable, festivalsAvailable }: CollegeExplorerProps) {
   const time = useTimeTravel()
 
   const [province, setProvince] = useState('')
@@ -158,6 +160,11 @@ export function CollegeExplorer({ holidays, festivals, dataMode }: CollegeExplor
 
   return (
     <div className="flex flex-col">
+      {!calendarsAvailable && (
+        <p role="status" className="mx-3 mt-3 rounded-md border bg-muted px-3 py-2 text-sm sm:mx-4">
+          在线校历暂时无法读取，当前展示已收录的 {holidays.length} 所高校公开校历。
+        </p>
+      )}
       {/* 日期与节日 */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-3 text-sm sm:px-4">
         <div className="flex items-center gap-2">
@@ -181,7 +188,7 @@ export function CollegeExplorer({ holidays, festivals, dataMode }: CollegeExplor
             {festival.name}
           </span>
         ) : (
-          <span className="text-[11px] text-muted-foreground">当天非法定节假日</span>
+          <span className="text-[11px] text-muted-foreground">{festivalsAvailable ? '当天未收录节假日' : '节假日数据暂不可用'}</span>
         )}
 
         <div className="ml-auto text-[11px] text-muted-foreground">

@@ -21,6 +21,7 @@ import type {
   SchoolRevision,
   SchoolSubmission,
 } from './types'
+import { publishedCalendarById } from './published-calendars'
 import type { CollegeHolidaySubmission } from './validation'
 import { getSupabase, getSupabaseAdmin, selectAll, supabaseConfigured } from './supabase'
 
@@ -439,6 +440,8 @@ const supabaseStore: Store = {
   },
 
   async getCollegeHoliday(id) {
+    const published = publishedCalendarById.get(id)
+    if (published) return published
     const client = getSupabase()
     if (!client) throw new DataError('Supabase 未配置', 'not_configured')
     const { data, error } = await client
@@ -451,6 +454,7 @@ const supabaseStore: Store = {
   },
 
   async listCollegeHolidayRevisions(id) {
+    if (publishedCalendarById.has(id)) return []
     const client = getSupabase()
     if (!client) throw new DataError('Supabase 未配置', 'not_configured')
     const { data, error } = await client

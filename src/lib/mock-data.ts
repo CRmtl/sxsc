@@ -9,7 +9,7 @@
  * 未配置 Supabase 时，前端与 API 都会落到这份数据上，保证项目开箱即可跑通。
  */
 
-import calendarData from '../../data/college-calendars.json'
+import { PUBLISHED_CALENDARS } from './published-calendars'
 import type { CollegeHoliday, Holiday, School, Stage } from './types'
 
 /* ------------------------------------------------------------------ */
@@ -266,14 +266,9 @@ function buildCollegeHolidays(): CollegeHoliday[] {
   return out
 }
 
-const publishedCalendars: CollegeHoliday[] = calendarData.calendars.map((record) => ({
-  ...record,
-  id: `calendar-${record.school_code}-${record.academic_year}`,
-  version: 1,
-}))
-const publishedKeys = new Set(publishedCalendars.map((record) => `${record.university_name}/${record.academic_year}`))
+const publishedKeys = new Set(PUBLISHED_CALENDARS.map((record) => `${record.university_name}/${record.academic_year}`))
 export const MOCK_COLLEGE_HOLIDAYS: CollegeHoliday[] = [
-  ...publishedCalendars,
+  ...PUBLISHED_CALENDARS,
   ...buildCollegeHolidays().filter((record) => !publishedKeys.has(`${record.university_name}/${record.academic_year}`)),
 ]
 

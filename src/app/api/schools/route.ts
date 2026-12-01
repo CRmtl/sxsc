@@ -13,6 +13,7 @@
 
 import { fail, handleUnexpected, ipOf, ok, readJson } from '@/lib/api-helpers'
 import { checkHoneypot, checkTimeTrap, checkRateLimit, scanFields } from '@/lib/anti-abuse'
+import { readMapSchools } from '@/lib/map-data'
 import { getStore } from '@/lib/data-source'
 import { isValidArea } from '@/lib/china-area'
 import { validateSchoolSubmission } from '@/lib/validation'
@@ -21,8 +22,9 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
-    const schools = await getStore().listSchools()
-    return ok({ schools, count: schools.length })
+    const schools = await readMapSchools()
+    if (!schools.available) return fail('中学数据暂时无法读取，请稍后重试。', 503, 'temporarily_unavailable')
+    return ok({ schools: schools.rows, count: schools.rows.length })
   } catch (err) {
     return handleUnexpected('GET /api/schools', err)
   }

@@ -5,6 +5,7 @@
 
 import { fail, handleUnexpected, ipOf, ok, readJson } from '@/lib/api-helpers'
 import { checkHoneypot, checkRateLimit, checkTimeTrap, scanFields } from '@/lib/anti-abuse'
+import { readCollegeMap } from '@/lib/map-data'
 import { getStore } from '@/lib/data-source'
 import { isValidProvinceCity } from '@/lib/china-area'
 import { validateCollegeHoliday } from '@/lib/validation'
@@ -13,12 +14,8 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
-    const store = getStore()
-    const [holidays, festivals] = await Promise.all([
-      store.listCollegeHolidays(),
-      store.listHolidays(),
-    ])
-    return ok({ holidays, festivals, count: holidays.length })
+    const data = await readCollegeMap()
+    return ok({ ...data, count: data.holidays.length })
   } catch (err) {
     return handleUnexpected('GET /api/college-holidays', err)
   }
