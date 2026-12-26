@@ -2,6 +2,8 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Paint navigation and the public calendar without a blocking stylesheet request.
+  experimental: { inlineCss: true },
   eslint: {
     // 构建阶段不因 lint 阻断（CI 可单独跑 npm run lint）
     ignoreDuringBuilds: true,

@@ -257,12 +257,13 @@ export function CollegeExplorer({ initial, dataMode }: CollegeExplorerProps) {
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-3 text-xs">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span role="status" className="text-muted-foreground">
             {dataMode === 'mock' ? '含历史演示数据' : calendarsAvailable ? '已同步在线校历' :
               loading ? '公开校历已加载，正在同步…' : `在线同步暂不可用 · 已显示 ${holidays.length} 条公开校历`}
           </span>
           {!loading && !calendarsAvailable && <button className="whitespace-nowrap text-primary" onClick={retry}>重试</button>}
+          <a className="whitespace-nowrap text-primary" href="/lite">轻量版校历</a>
           <Link className="whitespace-nowrap font-medium text-primary" href="/submit?type=college">上传/修改校历</Link>
         </div>
       </div>
@@ -297,12 +298,22 @@ export function CollegeExplorer({ initial, dataMode }: CollegeExplorerProps) {
                   {Object.entries(rankModes).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
                 </Select>
               </> : <>
-                <span>{view === 'map' ? `地图结果 · ${groups.length} 所` : `可选学校 · ${matchedRecords.length} 所`}</span>
+                <span>{view === 'map' ? `地图结果 · ${dateKey ? groups.length : records.length} 所` : `可选学校 · ${matchedRecords.length} 所`}</span>
                 <Link href={searchLink} className="text-primary">查全国名录 ↗</Link>
               </>}
             </div>
             <div className="max-h-[60vh] overflow-y-auto lg:max-h-none lg:flex-1">
-              {empty && (
+              {!dateKey && records.map((row) => (
+                <a key={row.id} href={`/college-holiday/${row.id}`} className="block border-b px-3 py-3 text-sm">
+                  <strong>{row.university_name}</strong>
+                  <span className="ml-2 text-xs text-muted-foreground">{row.city}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {row.academic_year} 学年 · {row.winter_start && row.winter_end
+                      ? `寒假 ${row.winter_start.slice(5)} 至 ${row.winter_end.slice(5)}` : '寒假待核实'}
+                  </span>
+                </a>
+              ))}
+              {dateKey && empty && (
                 <div className="space-y-2 px-4 py-8 text-center text-sm text-muted-foreground">
                   <p>{view === 'rank' && matchedRecords.length ? '这些学校的当季日期待核实。' :
                     favoritesOnly && !favorites.length ? '点击校名旁的星标即可收藏。' : '当前筛选下没有可用校历。'}</p>
@@ -371,7 +382,9 @@ export function CollegeExplorer({ initial, dataMode }: CollegeExplorerProps) {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-3 sm:px-4">
             <div className="flex items-baseline gap-2">
               <strong className="text-xl tabular-nums tracking-tight text-emerald-700">{percentage === null ? '—' : percentage + '%'}</strong>
-              <span className="text-xs text-muted-foreground">已知日期的 {known} 所高校中有 {counts.during} 所在放假</span>
+              <span className="text-xs text-muted-foreground">
+                {dateKey ? `已知日期的 ${known} 所高校中有 ${counts.during} 所在放假` : `已收录 ${records.length} 所高校校历`}
+              </span>
               {festival && <span className="text-xs text-primary">{festival.name}</span>}
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">

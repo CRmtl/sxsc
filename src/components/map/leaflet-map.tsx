@@ -107,6 +107,11 @@ export default function LeafletMap({
     setTileState('loading')
     errorCount.current = 0
     anyLoaded.current = false
+    // Some networks leave image requests pending indefinitely with no tileerror.
+    const timer = window.setTimeout(() => {
+      if (!anyLoaded.current) setTileState('failed')
+    }, 6500)
+    return () => window.clearTimeout(timer)
   }, [tile.resolvedUrl, retryKey])
 
   // 浏览器控制台提示：一旦误用了官方源，这里会明确警告
@@ -199,55 +204,19 @@ export default function LeafletMap({
         ) : null}
       </MapContainer>
 
-      {/*
-        加载阶段文案按「当前最卡住用户的那一步」切换：
-        测速 → 瓦片 → 晨昏线。依次递进，避免同时抛三句话让人不知道在等什么。
-        geometryDate 为 null 是首次客户端渲染、时钟还没挂载完的极短窗口，
-        这时晨昏线确实还没算出来，说「正在计算晨昏线」是诚实的。
-      */}
-      {(() => {
-        const loadingLabel = detectingTile
-          ? '正在测速选择最快的底图镜像…'
-          : tileState === 'loading'
-            ? '正在加载地图数据…'
-            : !geometryDate
-              ? '正在计算晨昏线…'
-              : null
-        return (
-          <MapLoadingOverlay
-            visible={tileState !== 'failed' && loadingLabel !== null}
-            label={loadingLabel ?? ''}
-          />
-        )
-      })()}
-
-      {tileState === 'failed' ? (
-        <div className="absolute inset-0 z-[600] flex flex-col items-center justify-center gap-3 bg-slate-50/95 p-4 text-center backdrop-blur-sm dark:bg-slate-900/95">
-          {/* 兜底静态图。用原生 img 而不是 next/image：SVG 占位图不需要优化管线 */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/map-fallback.svg"
-            alt="底图不可用示意图"
-            className="max-h-[42%] w-auto max-w-[min(520px,92%)] rounded-md border"
-          />
-          <p className="text-sm font-semibold">地图加载失败，请刷新重试</p>
-          <p className="max-w-md text-xs text-muted-foreground">
-            所有 OSM 镜像都没有响应，可能是当前网络限制了这些域名，或镜像临时故障。
-            你也可以在右上角「图层」里手动切换底图。
-          </p>
-          <div className="flex gap-2">
-            <Button size="sm" onClick={handleRetry}>
-              重试
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
-              刷新页面
-            </Button>
+      <MapLoadingOverlay
+        visible={tileState === 'loading'}
+        label={detectingTile ? '正在选择底图…' : '正在加载地图…'}
+      />
+      {tileState === 'failed' && (
+        <div role="status" className="absolute bottom-10 left-3 z-[450] max-w-[calc(100%-100px)] rounded-lg border bg-background/95 p-3 text-xs shadow-md">
+          <p className="font-semibold">底图暂时未加载，仍可点选学校标记。</p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <Button size="sm" variant="outline" onClick={handleRetry}>重试底图</Button>
+            <a className="text-primary underline" href="/lite">轻量版校历</a>
           </div>
-          <p className="text-[10px] text-muted-foreground">
-            底图数据 &copy; OpenStreetMap contributors
-          </p>
         </div>
-      ) : null}
+      )}
     </div>
   )
 }

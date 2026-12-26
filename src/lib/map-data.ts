@@ -1,4 +1,5 @@
 // Public map reads are independent: a failed dataset must not discard the others.
+import { connection } from 'next/server'
 import { getDataMode, getStore } from './data-source'
 import { PUBLISHED_CALENDARS } from './published-calendars'
 
@@ -39,7 +40,12 @@ export async function readCollegeMap() {
 // Online pages start with the versioned snapshot. Mock pages read the process
 // store so that local submissions and rollbacks remain visible on navigation.
 export async function initialCollegeMap() {
-  if (getDataMode() === 'mock') return readCollegeMap()
+  if (getDataMode() === 'mock') {
+    // Only the in-process demo store needs request-time rendering. Production
+    // sends prebuilt public HTML and fetches current data in the browser.
+    await connection()
+    return readCollegeMap()
+  }
   return {
     holidays: PUBLISHED_CALENDARS,
     festivals: [],

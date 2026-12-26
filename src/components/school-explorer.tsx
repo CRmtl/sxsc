@@ -33,9 +33,14 @@ const LeafletMap = dynamic(() => import('@/components/map/leaflet-map'), {
 function MapSkeleton() {
   return (
     <div className="grid h-full w-full place-items-center bg-muted">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" />
-        正在加载地图…
+      <div className="space-y-3 text-center text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-2">
+          <Loader2 className="size-4 animate-spin" />
+          正在加载地图…
+        </div>
+        <a className="inline-block rounded-md border bg-background px-3 py-2 text-primary" href="/lite">
+          查看轻量版校历
+        </a>
       </div>
     </div>
   )
@@ -209,6 +214,7 @@ export function SchoolExplorer({
             {!schoolsAvailable && (schoolData.loading ? '正在同步中学数据…' : '中学数据暂时无法读取。')}
             {layers.colleges && !college.calendarsAvailable && '高校图层使用已收录的公开校历。'}
             <Link href="/college-holiday" className="text-primary underline">查看大学放假地图</Link>
+            <a href="/lite" className="text-primary underline">轻量版校历</a>
             {!schoolsAvailable && !schoolData.loading && (
               <button onClick={schoolData.retry} className="text-primary underline">重试中学数据</button>
             )}

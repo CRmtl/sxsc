@@ -5,8 +5,6 @@ import { FaqSection } from '@/components/faq-section'
 import { getDataMode } from '@/lib/data-source'
 import { initialCollegeMap } from '@/lib/map-data'
 
-export const dynamic = 'force-dynamic'
-
 export const metadata: Metadata = {
   title: '大学生放假查询',
   description:

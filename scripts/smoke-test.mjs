@@ -327,6 +327,15 @@ console.log(`\n=== 1. 页面渲染 ===`)
   check(home.text.includes('短（&lt; 8h）') || home.text.includes('短（< 8h）'), '首页含图例（短档）')
   check(home.text.includes('演示数据'), 'mock 模式下显示「演示数据」徽标')
 
+  // The recovery path must be present before React hydrates.
+  const lite = await get('/lite')
+  const calendar = JSON.parse(readFileSync(resolve(root, 'data/college-calendars.json'), 'utf8'))
+  check(lite.status === 200, '轻量版校历 200')
+  check(!/<script[^>]+src=|rel="stylesheet"/i.test(lite.text), '轻量版无需外部脚本和样式表')
+  check((lite.text.match(/<th scope="row">/g) || []).length === calendar.calendars.length,
+    '无需运行脚本即可读取所有公开校历')
+  check(home.text.includes('href="/lite"'), '首页首屏提供轻量版链接')
+
   /* ---------------- 常见问题区块 ---------------- */
   {
     const FAQ_QUESTIONS = [
@@ -370,6 +379,7 @@ console.log(`\n=== 1. 页面渲染 ===`)
   }
 
   const college = await get('/college-holiday')
+  check(college.text.includes('href="/lite"'), '大学放假页首屏提供轻量版链接')
   check(college.status === 200, '大学放假页 200', `status=${college.status}`)
   check(!/window is not defined|ReferenceError/.test(college.text), '大学页无 SSR 崩溃痕迹')
   check(college.text.includes('哈尔滨工业大学'), '大学页含大学数据')
