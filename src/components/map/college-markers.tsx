@@ -9,10 +9,15 @@ import { COLLEGE_STATUS_COLORS } from '@/lib/college-status'
 
 export { COLLEGE_STATUS_COLORS }
 
+const icons = new Map<string, L.DivIcon>()
+
 function collegeIcon(status: CollegeStatus, active: boolean): L.DivIcon {
+  const key = status + (active ? '-active' : '')
+  const cached = icons.get(key)
+  if (cached) return cached
   const color = COLLEGE_STATUS_COLORS[status]
   const size = active ? 22 : 15
-  return L.divIcon({
+  const icon = L.divIcon({
     className: '',
     html: `<div class="school-marker${
       active ? ' school-marker--active' : ''
@@ -21,6 +26,12 @@ function collegeIcon(status: CollegeStatus, active: boolean): L.DivIcon {
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],
   })
+  icons.set(key, icon)
+  return icon
+}
+
+function dateRange(start: string | null, end: string | null) {
+  return start && end && end >= start ? `${start} 至 ${end}` : '待核实'
 }
 
 interface CollegeMarkersProps {
@@ -43,7 +54,8 @@ export function CollegeMarkers({ groups, activeKey, onSelect }: CollegeMarkersPr
             key={g.key}
             position={[g.lat, g.lng]}
             icon={collegeIcon(g.status, active)}
-            zIndexOffset={active ? 1000 : 0}
+            title={g.university_name}
+            zIndexOffset={active ? 1000 : g.status === 'during' ? 500 : 0}
             eventHandlers={{ click: () => onSelect(g.key) }}
           >
             <Popup autoPan closeButton>
@@ -80,10 +92,10 @@ export function CollegeMarkers({ groups, activeKey, onSelect }: CollegeMarkersPr
                         <span className="ml-1 font-normal text-muted-foreground">v{h.version}</span>
                       </div>
                       <div className="text-muted-foreground">
-                        寒假 {h.winter_start ?? '未公布'} → {h.winter_end ?? '未公布'}
+                        寒假 {dateRange(h.winter_start, h.winter_end)}
                       </div>
                       <div className="text-muted-foreground">
-                        暑假 {h.summer_start ?? '未公布'} → {h.summer_end ?? '未公布'}
+                        暑假 {dateRange(h.summer_start, h.summer_end)}
                       </div>
                       {h.note ? (
                         <div className="text-[11px] text-muted-foreground">{h.note}</div>
@@ -110,7 +122,7 @@ export function CollegeMarkers({ groups, activeKey, onSelect }: CollegeMarkersPr
 
                 <div className="mt-2 flex items-center justify-between border-t pt-2">
                   <span className="text-[11px] text-muted-foreground">
-                    当前命中 {g.current.academic_year}
+                    校历学年 {g.current.academic_year}
                   </span>
                   <a
                     href={`/college-holiday/${g.current.id}`}

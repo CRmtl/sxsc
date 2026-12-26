@@ -7,7 +7,7 @@ import type { CollegeGroup } from '@/lib/holidays'
 import { COLLEGE_STATUS_LABELS, type CollegeStatus, type School } from '@/lib/types'
 // 注意：必须从 lib 取色，不能从 map/college-markers 取 ——
 // 后者顶层引入 Leaflet，值导入会把 Leaflet 拖进服务端渲染并崩掉
-import { COLLEGE_STATUS_COLORS } from '@/lib/college-status'
+import { COLLEGE_STATUSES, COLLEGE_STATUS_COLORS } from '@/lib/college-status'
 
 interface MapLegendProps {
   schools: School[]
@@ -36,7 +36,7 @@ export function MapLegend({
   }, [schools])
 
   const statusCounts = useMemo(() => {
-    const counts: Record<CollegeStatus, number> = { before: 0, during: 0, after: 0 }
+    const counts: Record<CollegeStatus, number> = { before: 0, during: 0, after: 0, unknown: 0 }
     for (const g of colleges) counts[g.status]++
     return counts
   }, [colleges])
@@ -68,7 +68,7 @@ export function MapLegend({
       {showColleges ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-medium text-muted-foreground">大学状态</span>
-          {(['during', 'before', 'after'] as CollegeStatus[]).map((st) => (
+          {COLLEGE_STATUSES.map((st) => (
             <span key={st} className="inline-flex items-center gap-1.5">
               <span
                 className="inline-block size-3 rounded-full border border-white shadow"

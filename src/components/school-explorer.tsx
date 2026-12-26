@@ -17,7 +17,8 @@ import { useTimeTravel } from '@/hooks/use-time-travel'
 import { filterNearbySchools, formatKm } from '@/lib/geo'
 import { groupByUniversity, holidayOn, toDateKey } from '@/lib/holidays'
 import { DEFAULT_TILE_PROVIDER_ID } from '@/lib/tileProviders'
-import type { CollegeHoliday, Holiday, School } from '@/lib/types'
+import { useCalendarData, useSchoolData, type CalendarData } from '@/hooks/use-map-data'
+import type { School } from '@/lib/types'
 
 /**
  * Leaflet 在模块加载期就会访问 window，必须 ssr:false。
@@ -41,11 +42,8 @@ function MapSkeleton() {
 }
 
 interface SchoolExplorerProps {
-  schools: School[]
-  schoolsAvailable: boolean
-  calendarsAvailable: boolean
-  collegeHolidays: CollegeHoliday[]
-  festivals: Holiday[]
+  initialSchools: School[]
+  initialCollege: CalendarData
   dataMode: 'mock' | 'supabase'
 }
 
@@ -60,17 +58,23 @@ const DEFAULT_LAYERS: VisibleLayers = {
 const NEARBY_RADIUS_KM = 100
 
 export function SchoolExplorer({
-  schools,
-  schoolsAvailable,
-  calendarsAvailable,
-  collegeHolidays,
-  festivals,
+  initialSchools,
+  initialCollege,
   dataMode,
 }: SchoolExplorerProps) {
   const time = useTimeTravel()
+  const schoolData = useSchoolData(initialSchools, dataMode === 'supabase')
+  const { schools, available: schoolsAvailable } = schoolData
+  const college = useCalendarData(initialCollege, dataMode === 'supabase')
+  const { holidays: collegeHolidays, festivals } = college
 
   const [filter, setFilter] = useState<SchoolFilter>(EMPTY_FILTER)
-  const [layers, setLayers] = useState<VisibleLayers>({ ...DEFAULT_LAYERS, colleges: !schoolsAvailable && collegeHolidays.length > 0 })
+  const [selectedLayers, setLayers] = useState<VisibleLayers | null>(null)
+  const layers = selectedLayers ?? {
+    ...DEFAULT_LAYERS,
+    schools: schoolsAvailable,
+    colleges: !schoolsAvailable && collegeHolidays.length > 0,
+  }
   const [showTwilight, setShowTwilight] = useState(true)
   const [tileProviderId, setTileProviderId] = useState(DEFAULT_TILE_PROVIDER_ID)
   const [activeSchoolId, setActiveSchoolId] = useState<string | null>(null)
@@ -200,13 +204,15 @@ export function SchoolExplorer({
     <div className="flex flex-col">
       {/* 搜索栏 */}
       <div className="px-3 pt-3 sm:px-4">
-        {(!schoolsAvailable || !calendarsAvailable) && (
-          <p role="status" className="mb-2 rounded-md border bg-muted px-3 py-2 text-sm">
-            {!schoolsAvailable && '中学数据暂时无法读取。'}
-            {!calendarsAvailable && '当前高校图层展示已收录的公开校历。'}
-            {' '}<a href="/college-holiday" className="text-primary underline">查看大学放假地图</a>
-            {' '}<a href="/" className="text-primary underline">重新加载</a>
-          </p>
+        {(!schoolsAvailable || (layers.colleges && !college.calendarsAvailable)) && (
+          <div role="status" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-muted px-3 py-2 text-sm">
+            {!schoolsAvailable && (schoolData.loading ? '正在同步中学数据…' : '中学数据暂时无法读取。')}
+            {layers.colleges && !college.calendarsAvailable && '高校图层使用已收录的公开校历。'}
+            <Link href="/college-holiday" className="text-primary underline">查看大学放假地图</Link>
+            {!schoolsAvailable && !schoolData.loading && (
+              <button onClick={schoolData.retry} className="text-primary underline">重试中学数据</button>
+            )}
+          </div>
         )}
         {todayFestival ? (
           <div className="mb-2">

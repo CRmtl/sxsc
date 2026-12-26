@@ -35,3 +35,15 @@ export async function readCollegeMap() {
     festivalsAvailable: festivals.available,
   }
 }
+
+// Online pages start with the versioned snapshot. Mock pages read the process
+// store so that local submissions and rollbacks remain visible on navigation.
+export async function initialCollegeMap() {
+  if (getDataMode() === 'mock') return readCollegeMap()
+  return {
+    holidays: PUBLISHED_CALENDARS,
+    festivals: [],
+    calendarsAvailable: false,
+    festivalsAvailable: false,
+  }
+}

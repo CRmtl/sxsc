@@ -6,6 +6,7 @@ import Link from 'next/link'
 
 import calendarData from '../../../data/college-calendars.json'
 import { Button } from '@/components/ui/button'
+import { matchesUniversity } from '@/lib/university-search'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 
@@ -20,9 +21,14 @@ type University = {
   level: string
 }
 
+let cachedDirectory: University[] | undefined
+
 async function loadDirectory(): Promise<University[]> {
+  if (cachedDirectory) return cachedDirectory
   const file = await readFile(join(process.cwd(), 'public/data/universities-2026.csv'), 'utf8')
-  return parse(file, { columns: true, bom: true, skip_empty_lines: true })
+  const directory: University[] = parse(file, { columns: true, bom: true, skip_empty_lines: true })
+  cachedDirectory = directory
+  return directory
 }
 
 const calendars = new Map(calendarData.calendars.map((record) => [record.school_code, record]))
@@ -31,13 +37,13 @@ type Query = Record<string, string | string[] | undefined>
 
 export default async function UniversitiesPage({ searchParams }: { searchParams: Promise<Query> }) {
   const [params, directory] = await Promise.all([searchParams, loadDirectory()])
-  const query = typeof params.q === 'string' ? params.q.trim() : ''
+  const query = typeof params.q === 'string' ? params.q.trim().slice(0, 60) : ''
   const province = typeof params.province === 'string' ? params.province : ''
   const coverage = typeof params.coverage === 'string' ? params.coverage : ''
   const provinces = [...new Set(directory.map((u) => u.province))]
   const results = directory.filter((u) => {
     if (province && u.province !== province) return false
-    if (query && !u.university_name.includes(query) && !u.school_code.includes(query)) return false
+    if (query && !matchesUniversity(u.university_name, query) && !u.school_code.includes(query)) return false
     if (coverage === 'collected') return calendars.has(u.school_code)
     if (coverage === 'pending') return !calendars.has(u.school_code)
     return true
@@ -61,8 +67,8 @@ export default async function UniversitiesPage({ searchParams }: { searchParams:
         </p>
       </header>
       <form action="/universities" className="flex flex-wrap items-end gap-2">
-        <label className="min-w-44 flex-1 text-sm">学校名称或标识码
-          <Input name="q" defaultValue={query} type="search" />
+        <label className="min-w-44 flex-1 text-sm">校名、简称、拼音或标识码
+          <Input name="q" defaultValue={query} type="search" maxLength={60} placeholder="如川大、scdx" />
         </label>
         <label className="text-sm">名录所属省份
           <Select name="province" defaultValue={province}>
@@ -97,7 +103,12 @@ export default async function UniversitiesPage({ searchParams }: { searchParams:
               return (
                 <tr key={u.school_code} className="border-t align-top">
                   <th scope="row" className="min-w-36 px-3 py-2 font-medium">
-                    {u.university_name}<span className="block font-mono text-xs text-muted-foreground">{u.school_code}</span>
+                    {record ? (
+                      <Link className="text-primary hover:underline" href={`/college-holiday/calendar-${u.school_code}-${record.academic_year}`}>
+                        {u.university_name}
+                      </Link>
+                    ) : u.university_name}
+                    <span className="block font-mono text-xs text-muted-foreground">{u.school_code}</span>
                   </th>
                   <td className="px-3 py-2">{u.province}{u.city && u.city !== u.province ? ' · ' + u.city : ''}</td>
                   <td className="px-3 py-2">{u.level || u.institution_type}</td>

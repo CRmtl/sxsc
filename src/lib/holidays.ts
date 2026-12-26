@@ -60,72 +60,36 @@ export function windowsOf(c: CollegeHoliday): HolidayWindow[] {
 
 export interface CollegeDayState {
   status: CollegeStatus
-  /** 命中或时间上最接近当天的那个窗口 */
+  /** 当前学年对应季节的假期，缺失时为空 */
   window: HolidayWindow | null
   /** before 时 = 距放假天数（正）；其余为负/0 */
   daysToStart: number
-  /** during 时 = 距开学天数（正）；其余为负/0 */
+  /** during 时 = 距假期最后一天的天数（正）；其余为负/0 */
   daysToEnd: number
 }
 
-/**
- * 某条校历记录在指定日期的状态。
- *
- * 三态语义（与配色对应）：
- *   before 未放假 —— 当天在下一个假期开始之前
- *   during 假期中 —— 当天落在寒假或暑假区间内
- *   after  已开学 —— 当天在最后一个假期结束之后
- */
-export function collegeDayState(c: CollegeHoliday, dateKey: string): CollegeDayState {
-  const ws = windowsOf(c)
-  if (ws.length === 0) {
-    return { status: 'after', window: null, daysToStart: 0, daysToEnd: 0 }
-  }
-
-  const during = ws.find((w) => dateKey >= w.start && dateKey <= w.end)
-  if (during) {
-    return {
-      status: 'during',
-      window: during,
-      daysToStart: daysBetween(dateKey, during.start),
-      daysToEnd: daysBetween(dateKey, during.end),
-    }
-  }
-
-  const upcoming = ws.find((w) => w.start > dateKey)
-  if (upcoming) {
-    return {
-      status: 'before',
-      window: upcoming,
-      daysToStart: daysBetween(dateKey, upcoming.start),
-      daysToEnd: daysBetween(dateKey, upcoming.end),
-    }
-  }
-
-  const past = ws[ws.length - 1]
-  return {
-    status: 'after',
-    window: past,
-    daysToStart: daysBetween(dateKey, past.start),
-    daysToEnd: daysBetween(dateKey, past.end),
-  }
+// A missing season must never inherit the other season's end date.
+// Use mid-March and mid-September to include late returns. Explicit windows
+// always win, including those spanning these boundaries.
+export function seasonOn(dateKey: string) {
+  const monthDay = dateKey.slice(5)
+  const year = Number(dateKey.slice(0, 4)) + (monthDay >= '09-15' ? 1 : 0)
+  const type: HolidayWindowType = monthDay >= '03-15' && monthDay < '09-15' ? 'summer' : 'winter'
+  return { academicYear: `${year - 1}-${year}`, type }
 }
 
-/** 到最近窗口边界的距离（天），当天在假期内则为 0；用于挑选最相关的学年 */
-function distanceToDate(c: CollegeHoliday, dateKey: string): number {
-  const ws = windowsOf(c)
-  if (ws.length === 0) return Number.POSITIVE_INFINITY
-  const t = Date.parse(`${dateKey}T00:00:00Z`)
-  let min = Number.POSITIVE_INFINITY
-  for (const w of ws) {
-    if (dateKey >= w.start && dateKey <= w.end) return 0
-    min = Math.min(
-      min,
-      Math.abs(Date.parse(`${w.start}T00:00:00Z`) - t),
-      Math.abs(Date.parse(`${w.end}T00:00:00Z`) - t),
-    )
+export function collegeDayState(c: CollegeHoliday, dateKey: string): CollegeDayState {
+  const windows = windowsOf(c)
+  const season = seasonOn(dateKey)
+  const active = windows.find((w) => w.start <= dateKey && dateKey <= w.end)
+  const window = active ?? windows.find((w) => c.academic_year === season.academicYear && w.type === season.type)
+  if (!window) return { status: 'unknown', window: null, daysToStart: 0, daysToEnd: 0 }
+  return {
+    status: active ? 'during' : dateKey < window.start ? 'before' : 'after',
+    window,
+    daysToStart: daysBetween(dateKey, window.start),
+    daysToEnd: daysBetween(dateKey, window.end),
   }
-  return min
 }
 
 /** 按大学归组：每所大学在某天的状态 */
@@ -156,28 +120,16 @@ export function groupByUniversity(holidays: CollegeHoliday[], dateKey: string): 
   }
 
   const groups: CollegeGroup[] = []
+  const { academicYear } = seasonOn(dateKey)
   for (const [name, all] of byUni) {
     const sorted = [...all].sort((a, b) => a.academic_year.localeCompare(b.academic_year))
 
-    // 选「最相关」的那一学年：正在放假的优先，其次是与当天时间距离最近的。
-    // 距离取窗口起止边界的最小值，这样学期间隙里也会落到相邻的学年上，
-    // 而不会因为「跨年排序」选到一个毫无关系的学年。
-    let best = sorted[0]
-    let bestState = collegeDayState(best, dateKey)
-    let bestRank = bestState.status === 'during' ? 0 : 1
-    let bestDist = distanceToDate(best, dateKey)
-
-    for (const c of sorted.slice(1)) {
-      const st = collegeDayState(c, dateKey)
-      const rank = st.status === 'during' ? 0 : 1
-      const dist = distanceToDate(c, dateKey)
-      if (rank < bestRank || (rank === bestRank && dist < bestDist)) {
-        best = c
-        bestState = st
-        bestRank = rank
-        bestDist = dist
-      }
-    }
+    const active = sorted.find((row) =>
+      windowsOf(row).some((w) => w.start <= dateKey && dateKey <= w.end),
+    )
+    const current = sorted.find((row) => row.academic_year === academicYear)
+    const best = active ?? current ?? sorted[sorted.length - 1]
+    const bestState = collegeDayState(best, dateKey)
 
     groups.push({
       key: name,

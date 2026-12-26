@@ -13,18 +13,11 @@
 
 import type { CollegeStatus } from './types'
 
-/**
- * 配色按需求调整：
- *   未放假 → 灰（弱化，表示「没什么可看」）
- *   假期中 → 橙（唯一需要被一眼看到的强状态）
- *   已开学 → 绿
- *
- * 注：需求原文写的是「已放假（绿色）、未放假（灰色）、假期中（橙色）」，
- * 其中「已放假」与「假期中」语义重叠。这里按三态模型取
- * 未放假/假期中/已开学，第三态用绿色。
- */
 export const COLLEGE_STATUS_COLORS: Record<CollegeStatus, string> = {
-  before: '#64748b', // 未放假
-  during: '#f59e0b', // 假期中
-  after: '#16a34a', // 已开学
+  before: '#d97706',
+  during: '#059669',
+  after: '#2563eb',
+  unknown: '#94a3b8',
 }
+
+export const COLLEGE_STATUSES: CollegeStatus[] = ['during', 'before', 'after', 'unknown']

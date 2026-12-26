@@ -122,7 +122,7 @@ export interface CollegeHoliday {
   lng: number
   /** 学年，如 2025-2026 */
   academic_year: string
-  /** YYYY-MM-DD；未抓取到则留 null，前端按「未公布」处理 */
+  /** YYYY-MM-DD；未抓取到则留 null，前端按「待核实」处理 */
   winter_start: string | null
   winter_end: string | null
   summer_start: string | null
@@ -149,12 +149,13 @@ export interface Holiday {
 }
 
 /** 大学在某一天的状态 */
-export type CollegeStatus = 'before' | 'during' | 'after'
+export type CollegeStatus = 'before' | 'during' | 'after' | 'unknown'
 
 export const COLLEGE_STATUS_LABELS: Record<CollegeStatus, string> = {
   before: '未放假',
   during: '假期中',
-  after: '已开学',
+  after: '假期结束',
+  unknown: '待核实',
 }
 
 /** 提交表单载荷 */

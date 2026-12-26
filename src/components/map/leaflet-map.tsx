@@ -163,7 +163,7 @@ export default function LeafletMap({
           maxZoom={tile.maxNativeZoom}
         />
 
-        <ZoomControl position="bottomright" />
+        <ZoomControl position={onSelectCollege && !onSelectSchool ? 'topleft' : 'bottomright'} />
         <ScaleControl position="bottomleft" imperial={false} />
 
         <MapAutoResize />

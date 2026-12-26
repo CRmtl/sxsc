@@ -65,7 +65,7 @@ function WindowCard({
   days: number | null
 }) {
   const Icon = WINDOW_ICON[type]
-  const known = start && end
+  const known = start && end && days !== null
   return (
     <Card>
       <CardContent className="pt-4">
@@ -84,9 +84,9 @@ function WindowCard({
           </>
         ) : (
           <>
-            <div className="mt-1 text-lg font-semibold text-muted-foreground">未公布</div>
+            <div className="mt-1 text-lg font-semibold text-muted-foreground">待核实</div>
             <div className="mt-0.5 text-[11px] text-muted-foreground">
-              抓取时该假期日期尚未公布，留空而不是猜一个
+              暂未核实完整的起止日期，详情请查看学校原始校历。
             </div>
           </>
         )}

@@ -13,6 +13,7 @@ import { describeTimezone, formatChineseDate, formatClock } from '@/lib/holidays
 const NAV = [
   { href: '/', label: '上学时长地图', icon: MapIcon },
   { href: '/college-holiday', label: '大学放假', icon: CalendarRange },
+  { href: '/universities', label: '高校名录', icon: GraduationCap },
   { href: '/submit', label: '上传/修改', icon: PlusCircle },
   // 锚点链接：跳到页面底部的常见问题区块。
   // 用 /#faq 而不是 #faq，是为了在任意子页面点击都能回到首页并定位。
@@ -97,11 +98,7 @@ export function SiteHeader({ siteName, dataMode }: SiteHeaderProps) {
             <Badge variant="secondary" className="shrink-0" title="未配置 Supabase，使用内置演示数据">
               演示数据
             </Badge>
-          ) : (
-            <Badge className="shrink-0" title="已连接 Supabase">
-              已连接
-            </Badge>
-          )}
+          ) : null}
         </div>
       </div>
 
